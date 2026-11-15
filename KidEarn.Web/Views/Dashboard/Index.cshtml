@@ -1,27 +1,36 @@
-﻿@using System.Globalization
-
-@model KidEarn.Web.ViewModels.DashboardViewModel
+﻿@model KidEarn.Web.ViewModels.DashboardViewModel
 
 @{
-    ViewData["Title"] = "Кабінет дитини";
+    ViewData["Title"] = "Кабінет";
 }
 
 <div class="container py-4">
 
-    <!-- Повідомлення про успішне збереження через TempData -->
-    @if (TempData["SuccessMessage"] != null)
+    <!-- Перемикач між дітьми для батьків -->
+    @if (Model.IsParent && Model.FamilyChildren.Count > 1)
     {
-        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-            @TempData["SuccessMessage"]
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
+        <ul class="nav nav-pills mb-4">
+            @foreach (var childTab in Model.FamilyChildren)
+            {
+                <li class="nav-item me-2">
+                    <a class="nav-link @(childTab.Id == Model.ChildId ? "active fw-bold" : "bg-light text-dark")"
+                       asp-controller="Dashboard"
+                       asp-action="Index"
+                       asp-route-id="@childTab.Id">
+                        👤 @childTab.FirstName
+                    </a>
+                </li>
+            }
+        </ul>
     }
 
-    <!-- Привітання та статус -->
+    <!-- Привітання та Майбутній денний бонус -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
-            <h2 class="fw-bold mb-0">Привіт, @Model.ChildName! 👋</h2>
-            <p class="text-muted mb-0">Ось твої фінансові результати та успіхи в навчанні</p>
+            <h2 class="fw-bold mb-0">
+                @(Model.IsParent ? $"Профіль: {Model.ChildName}" : $"Привіт, {Model.ChildName}! 👋")
+            </h2>
+            <p class="text-muted mb-0">Фінансові результати та успіхи в навчанні</p>
         </div>
         <div class="text-end">
             <div class="badge bg-primary p-2 text-wrap shadow-sm text-end">
@@ -36,7 +45,6 @@
 
     <!-- Фінансові віджети -->
     <div class="row g-4 mb-4">
-        <!-- Основний баланс -->
         <div class="col-md-4">
             <div class="card shadow-sm border-0 h-100 bg-light">
                 <div class="card-body">
@@ -47,20 +55,18 @@
             </div>
         </div>
 
-        <!-- Ставка на день -->
         <div class="col-md-4">
             <div class="card shadow-sm border-0 h-100 bg-light">
                 <div class="card-body">
-                    <h6 class="card-subtitle mb-2 text-muted text-uppercase">Денна винагорода</h6>
-                    <h2 class="card-title text-primary fw-bold">@Model.EffectiveDailyAllowance.ToString("F2") <small class="fs-6">Nut/день</small></h2>
+                    <h6 class="card-subtitle mb-2 text-muted text-uppercase">Базова ставка</h6>
+                    <h2 class="card-title text-primary fw-bold">@Model.DailyBaseAllowance.ToString("F2") <small class="fs-6">Nut/день</small></h2>
                     <p class="card-text small text-muted">
-                        Базова ставка @Model.DailyBaseAllowance.ToString("F2") × @Model.CurrentMultiplier.ToString("F2")
+                        Множник успішності: <strong>@Model.FormattedMultiplier</strong>
                     </p>
                 </div>
             </div>
         </div>
 
-        <!-- Скарбничка / Депозит -->
         <div class="col-md-4">
             <div class="card shadow-sm border-0 h-100 bg-light">
                 <div class="card-body">
@@ -76,11 +82,14 @@
 
     <!-- Таблиця оцінок -->
     <div class="card shadow-sm border-0">
-        <div class="card-header bg-white py-3">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
             <h5 class="card-title mb-0 fw-bold">Останні оцінки за період</h5>
-            <a asp-controller="Grades" asp-action="Create" asp-route-childId="@Model.ChildId" class="btn btn-sm btn-outline-primary">
-                + Додати оцінку
-            </a>
+            @if (Model.IsParent)
+            {
+                <a asp-controller="Grades" asp-action="Create" asp-route-childId="@Model.ChildId" class="btn btn-sm btn-outline-primary">
+                    + Додати оцінку
+                </a>
+            }
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -90,14 +99,15 @@
                             <th>Предмет</th>
                             <th class="text-center">Бал</th>
                             <th>Дата</th>
-                            <th>Коментар</th>
+                            <th>Коментар батьків</th>
+                            <th>Коментар дитини</th>
                         </tr>
                     </thead>
                     <tbody>
                         @if (!Model.RecentGrades.Any())
                         {
                             <tr>
-                                <td colspan="4" class="text-center py-4 text-muted">Оцінок за поточний період ще немає.</td>
+                                <td colspan="5" class="text-center py-4 text-muted">Оцінок за поточний період ще немає.</td>
                             </tr>
                         }
                         else
@@ -112,7 +122,22 @@
                                         </span>
                                     </td>
                                     <td>@grade.DateReceived.ToString("dd.MM.yyyy")</td>
-                                    <td class="text-muted">@(grade.Comment ?? "—")</td>
+                                    <td class="text-muted">@(grade.ParentComment ?? "—")</td>
+                                    <td>
+                                        <div class="d-flex justify-content-between align-items-center gap-2">
+                                            <span class="text-muted">@(grade.ChildComment ?? "—")</span>
+                                            @if (!Model.IsParent)
+                                            {
+                                                <a asp-controller="Grades"
+                                                   asp-action="EditChildComment"
+                                                   asp-route-id="@grade.Id"
+                                                   class="btn btn-sm btn-outline-secondary"
+                                                   title="Додати або змінити коментар">
+                                                    ✏️
+                                                </a>
+                                            }
+                                        </div>
+                                    </td>
                                 </tr>
                             }
                         }

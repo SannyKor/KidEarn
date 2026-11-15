@@ -3,7 +3,9 @@ using KidEarn.Infrastructure.Data;
 using KidEarn.Infrastructure.Data.Identity;
 using KidEarn.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 
 namespace KidEarn.Web
 {
@@ -38,7 +40,7 @@ namespace KidEarn.Web
             {
                 options.LoginPath = "/Account/Login";
                 options.AccessDeniedPath = "/Account/AccessDenied";
-                options.ExpireTimeSpan = TimeSpan.FromDays(14);
+                options.ExpireTimeSpan = TimeSpan.FromDays(1);
             });
 
             // Реєстрація бізнес-сервісів у DI
@@ -48,6 +50,18 @@ namespace KidEarn.Web
             builder.Services.AddControllersWithViews();
 
             var app = builder.Build();
+
+            //Налаштування єдиної культури для чисел
+            var supportedCulture = new CultureInfo("uk-UA");
+            supportedCulture.NumberFormat.NumberDecimalSeparator = ".";
+            supportedCulture.NumberFormat.CurrencyDecimalSeparator = ".";
+
+            app.UseRequestLocalization(new RequestLocalizationOptions
+            {
+                DefaultRequestCulture = new RequestCulture(supportedCulture),
+                SupportedCultures = [supportedCulture],
+                SupportedUICultures = [supportedCulture]
+            });
 
             using (var scope = app.Services.CreateScope())
             {

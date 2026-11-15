@@ -1,8 +1,11 @@
 ﻿using KidEarn.Domain.Entities;
+using KidEarn.Infrastructure.Data;
 using KidEarn.Infrastructure.Data.Identity;
 using KidEarn.Web.ViewModels;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace KidEarn.Web.Controllers
 {

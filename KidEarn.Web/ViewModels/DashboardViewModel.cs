@@ -7,6 +7,12 @@ namespace KidEarn.Web.ViewModels
         public int ChildId { get; set; }
         public string ChildName { get; set; } = string.Empty;
 
+        // Контекст поточного користувача (батько чи дитина)
+        public bool IsParent { get; set; }
+
+        // Список усіх дітей сім'ї для перемикача (заповнюється тільки для Parent)
+        public List<ChildSwitcherItem> FamilyChildren { get; set; } = new();
+
         // Фінансові показники
         public decimal NutBalance { get; set; }
         public decimal DepositBalance { get; set; }
@@ -15,6 +21,8 @@ namespace KidEarn.Web.ViewModels
         // Показники ставки
         public decimal DailyBaseAllowance { get; set; }
         public decimal CurrentMultiplier { get; set; }
+
+        // TODO: невірний розрахунок expectedDailyAllowance, повернутися та виправити
         // Формула: Базова ставка * Множник
         public decimal ExpectedDailyAllowance => Math.Round(DailyBaseAllowance * CurrentMultiplier, 2);
 
