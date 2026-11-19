@@ -24,11 +24,12 @@ namespace KidEarn.Infrastructure.Data
         public DbSet<DepositAccount> DepositAccounts => Set<DepositAccount>();
         public DbSet<WalletTransaction> WalletTransactions => Set<WalletTransaction>();
         public DbSet<PayoutRequest> PayoutRequests => Set<PayoutRequest>();
+        public DbSet<WeeklySummary> WeeklySummaries => Set<WeeklySummary>();
 
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        protected override void OnModelCreating(ModelBuilder builder)
         {
-            base.OnModelCreating(modelBuilder);
-            modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+            base.OnModelCreating(builder);
+            builder.ApplyConfigurationsFromAssembly(typeof(KidEarnDbContext).Assembly);
         }
     }
 }

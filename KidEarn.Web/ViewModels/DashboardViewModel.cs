@@ -21,23 +21,36 @@ namespace KidEarn.Web.ViewModels
         // Показники ставки
         public decimal DailyBaseAllowance { get; set; }
         public decimal CurrentMultiplier { get; set; }
+        public decimal NextWeekProjectedMultiplier { get; set; }
 
-        // TODO: невірний розрахунок expectedDailyAllowance, повернутися та виправити
+        //Фактичний щоденний дохід цього тижня
+        public decimal CurrentDailyAllowance => Math.Round(DailyBaseAllowance * CurrentMultiplier, 2);
         // Формула: Базова ставка * Множник
-        public decimal ExpectedDailyAllowance => Math.Round(DailyBaseAllowance * CurrentMultiplier, 2);
+        public decimal NextWeekExpectedDailyAllowance => Math.Round(DailyBaseAllowance * NextWeekProjectedMultiplier, 2);
+        // Різниця між прогнозом і поточним доходом (для візуальної індикації)
+        public decimal AllowanceDifference => NextWeekExpectedDailyAllowance - CurrentDailyAllowance;
 
         // Відформатований рядок для UI з доменною валютою
-        public string FormattedExpectedDailyAllowance =>
-            $"{ExpectedDailyAllowance.ToString("F2", CultureInfo.InvariantCulture)} Nut";
+        public string FormattedCurrentDailyAllowance =>
+              $"{CurrentDailyAllowance.ToString("F2", CultureInfo.InvariantCulture)} Nut";
 
-        // Відформатований множник для додаткової інформації
-        public string FormattedMultiplier =>
+        public string FormattedCurrentMultiplier =>
             $"x{CurrentMultiplier.ToString("F2", CultureInfo.InvariantCulture)}";
 
+        public string FormattedNextWeekAllowance =>
+            $"{NextWeekExpectedDailyAllowance.ToString("F2", CultureInfo.InvariantCulture)} Nut";
+
+        public string FormattedNextWeekMultiplier =>
+            $"x{NextWeekProjectedMultiplier.ToString("F2", CultureInfo.InvariantCulture)}";
+
+        // TODO: переглянути змінну EffectiveDailyAllowance
         // Розрахована виплата на сьогодні
         public decimal EffectiveDailyAllowance => Math.Round(DailyBaseAllowance * CurrentMultiplier, 2);
 
         // Оцінки за поточний період для відображення у віджеті
         public List<GradeItemViewModel> RecentGrades { get; set; } = new();
+
+        public List<WeeklyHistoryItemViewModel> WeeklyHistory { get; set; } = new();
+        public List<WalletTransactionItemViewModel> RecentTransactions { get; set; } = new();
     }
 }

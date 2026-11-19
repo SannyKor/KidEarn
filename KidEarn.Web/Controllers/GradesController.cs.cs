@@ -16,15 +16,18 @@ namespace KidEarn.Web.Controllers
     {
         private readonly KidEarnDbContext _context;
         private readonly IAllowanceCalculationService _calculationService;
+        private readonly IWeeklyPeriodService _weeklyPeriodService;
         private readonly UserManager<ApplicationUser> _userManager;
 
         public GradesController(
             KidEarnDbContext context,
             IAllowanceCalculationService calculationService,
+            IWeeklyPeriodService weeklyPeriodService,
             UserManager<ApplicationUser> userManager)
         {
             _context = context;
             _calculationService = calculationService;
+            _weeklyPeriodService = weeklyPeriodService;
             _userManager = userManager;
         }
 
@@ -106,6 +109,9 @@ namespace KidEarn.Web.Controllers
                 return View(model);
             }
 
+            // Актуалізуємо період дитини перед записом оцінки (закриє минулі тижні при настанні понеділка)
+            await _weeklyPeriodService.SynchronizePeriodsAndAccrualsAsync(child);
+
             var grade = new Grade
             {
                 ChildId = child.Id,
@@ -119,8 +125,12 @@ namespace KidEarn.Web.Controllers
             _context.Grades.Add(grade);
             child.Grades.Add(grade);
 
+            // Перераховуємо прогнозний множник СТРОГО за оцінками поточного розрахункового тижня
+            var currentWeekGrades = child.Grades
+                .Where(g => g.DateReceived >= child.CurrentPeriodStartDate)
+                .ToList();
             // Перераховуємо очікуваний коефіцієнт
-            child.CurrentWeeklyMultiplier = _calculationService.CalculateWeeklyMultiplier(child.Grades);
+            child.NextWeekProjectedMultiplier = _calculationService.CalculateWeeklyMultiplier(currentWeekGrades);
 
             await _context.SaveChangesAsync();
 

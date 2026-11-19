@@ -1,4 +1,5 @@
 ﻿using KidEarn.Domain.Entities;
+using KidEarn.Domain.Helpers;
 using KidEarn.Domain.Interfaces;
 using KidEarn.Infrastructure.Data.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -81,6 +82,7 @@ public static class DbInitializer
             // Створюємо профіль дитини, прив'язаний до сім'ї
             var math = await context.Subjects.FirstAsync(s => s.Name == "Математика");
             var english = await context.Subjects.FirstAsync(s => s.Name == "Англійська мова");
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
             var child = new Child
             {
@@ -88,6 +90,9 @@ public static class DbInitializer
                 LastName = "Коваленко",
                 FamilyId = family.Id,
                 DailyBaseAllowance = 20.00m,
+                CurrentPeriodStartDate = WeekHelper.GetMondayOfWeek(today),
+                CurrentWeeklyMultiplier = 1.00m,
+                LastDailyAccrualDate = today, // Щоб при першому запуску не нарахувало за минулі дні без історії
                 NutBalance = 50.00m,
                 DepositAccount = new DepositAccount
                 {
@@ -96,11 +101,11 @@ public static class DbInitializer
                 }
             };
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            
             child.Grades.Add(new Grade { Value = 11, DateReceived = today.AddDays(-2), Subject = math, Comment = "Контрольна робота" });
             child.Grades.Add(new Grade { Value = 12, DateReceived = today.AddDays(-1), Subject = english, Comment = "Діалог" });
 
-            child.CurrentWeeklyMultiplier = calculationService.CalculateWeeklyMultiplier(child.Grades);
+            child.NextWeekProjectedMultiplier = calculationService.CalculateWeeklyMultiplier(child.Grades);
 
             context.Children.Add(child);
             await context.SaveChangesAsync();

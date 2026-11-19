@@ -30,6 +30,9 @@ namespace KidEarn.Infrastructure.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateOnly>("CurrentPeriodStartDate")
+                        .HasColumnType("date");
+
                     b.Property<decimal>("CurrentWeeklyMultiplier")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(5, 2)
@@ -53,10 +56,19 @@ namespace KidEarn.Infrastructure.Data.Migrations
                     b.Property<string>("IdentityUserId")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<DateOnly>("LastDailyAccrualDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("NextWeekProjectedMultiplier")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)")
+                        .HasDefaultValue(1.00m);
 
                     b.Property<decimal>("NutBalance")
                         .ValueGeneratedOnAdd()
@@ -277,7 +289,14 @@ namespace KidEarn.Infrastructure.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateOnly?>("AccrualDate")
+                        .HasColumnType("date");
+
                     b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("BalanceAfter")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
@@ -297,9 +316,50 @@ namespace KidEarn.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ChildId");
+                    b.HasIndex("ChildId", "AccrualDate")
+                        .IsUnique()
+                        .HasFilter("[AccrualDate] IS NOT NULL");
 
                     b.ToTable("WalletTransactions", (string)null);
+                });
+
+            modelBuilder.Entity("KidEarn.Domain.Entities.WeeklySummary", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ChildId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ClosedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("EarnedMultiplier")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<int>("GradesCount")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("SnapshotDailyBaseAllowance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateOnly>("WeekEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("WeekStartDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChildId", "WeekStartDate")
+                        .IsUnique();
+
+                    b.ToTable("WeeklySummaries", (string)null);
                 });
 
             modelBuilder.Entity("KidEarn.Infrastructure.Data.Identity.ApplicationUser", b =>
@@ -579,7 +639,18 @@ namespace KidEarn.Infrastructure.Data.Migrations
             modelBuilder.Entity("KidEarn.Domain.Entities.WalletTransaction", b =>
                 {
                     b.HasOne("KidEarn.Domain.Entities.Child", "Child")
-                        .WithMany("Transactions")
+                        .WithMany("WalletTransactions")
+                        .HasForeignKey("ChildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Child");
+                });
+
+            modelBuilder.Entity("KidEarn.Domain.Entities.WeeklySummary", b =>
+                {
+                    b.HasOne("KidEarn.Domain.Entities.Child", "Child")
+                        .WithMany("WeeklySummaries")
                         .HasForeignKey("ChildId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -658,7 +729,9 @@ namespace KidEarn.Infrastructure.Data.Migrations
 
                     b.Navigation("Tasks");
 
-                    b.Navigation("Transactions");
+                    b.Navigation("WalletTransactions");
+
+                    b.Navigation("WeeklySummaries");
                 });
 
             modelBuilder.Entity("KidEarn.Domain.Entities.Family", b =>

@@ -11,6 +11,7 @@ namespace KidEarn.Domain.Enums
         DepositTransferIn = 3,    // Переказ з основного гаманця на депозит
         DepositTransferOut = 4,   // Повернення з депозиту на основний гаманець
         Payout = 5,               // Виведення готівки / списання батьками
-        ManualAdjustment = 6      // Ручне коригування батьком (бонус або штраф)
+        ManualAdjustment = 6,      // Ручне коригування батьком (бонус або штраф)
+        RetroactiveAdjustment = 7 // Перерахунок за оцінку заднім числом (+/-)
     }
 }

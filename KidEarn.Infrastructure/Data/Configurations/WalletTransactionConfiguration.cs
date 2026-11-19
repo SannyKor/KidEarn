@@ -13,21 +13,25 @@ namespace KidEarn.Infrastructure.Data.Configurations
         {
             builder.ToTable("WalletTransactions");
 
-            builder.HasKey(w => w.Id);
+            builder.HasKey(t => t.Id);
 
-            builder.Property(w => w.Amount)
+            builder.Property(t => t.Amount)
                 .HasPrecision(18, 2);
 
-            builder.Property(w => w.Type)
-                .IsRequired();
+            builder.Property(t => t.BalanceAfter)
+                .HasPrecision(18, 2);
 
-            builder.Property(w => w.Description)
+            builder.Property(t => t.Description)
                 .IsRequired()
                 .HasMaxLength(250);
 
-            builder.HasOne(w => w.Child)
-                .WithMany(c => c.Transactions)
-                .HasForeignKey(w => w.ChildId)
+            builder.HasIndex(t => new { t.ChildId, t.AccrualDate })
+                .IsUnique()
+                .HasFilter("[AccrualDate] IS NOT NULL");
+
+            builder.HasOne(t => t.Child)
+                .WithMany(c => c.WalletTransactions)
+                .HasForeignKey(t => t.ChildId)
                 .OnDelete(DeleteBehavior.Cascade);
         }
     }

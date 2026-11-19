@@ -72,6 +72,7 @@ namespace KidEarn.Web.Controllers
                     FullName = $"{c.FirstName} {c.LastName}".Trim(),
                     PhoneNumber = childIdentity?.PhoneNumber ?? "Не прив'язано",
                     DailyBaseAllowance = c.DailyBaseAllowance,
+                    NextWeekProjectedMultiplier = c.NextWeekProjectedMultiplier,
                     CurrentMultiplier = c.CurrentWeeklyMultiplier,
                     NutBalance = c.NutBalance
                 };
@@ -155,6 +156,7 @@ namespace KidEarn.Web.Controllers
                     FamilyId = currentUser.FamilyId.Value,
                     IdentityUserId = childUser.Id,
                     DailyBaseAllowance = model.DailyBaseAllowance,
+                    NextWeekProjectedMultiplier = 1.00m,
                     CurrentWeeklyMultiplier = 1.00m,
                     NutBalance = 0.00m,
                     DepositAccount = new DepositAccount

@@ -27,6 +27,10 @@ namespace KidEarn.Infrastructure.Data.Configurations
                 .HasPrecision(18, 2)
                 .HasDefaultValue(0.00m);
 
+            builder.Property(c => c.NextWeekProjectedMultiplier)
+                .HasPrecision(5, 2)
+                .HasDefaultValue(1.00m);
+
             builder.Property(c => c.CurrentWeeklyMultiplier)
                 .HasPrecision(5, 2)
                 .HasDefaultValue(1.00m);
