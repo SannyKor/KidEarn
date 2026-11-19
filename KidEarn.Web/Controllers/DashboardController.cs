@@ -100,21 +100,39 @@ namespace KidEarn.Web.Controllers
             // Закриваємо завершені тижні у WeeklySummaries і синхронізуємо поточний період дитини
             await _weeklyPeriodService.SynchronizePeriodsAndAccrualsAsync(targetChild);
 
-            // Вибираємо історію закритих тижнів з БД (Read-Only через AsNoTracking)
-            var weeklyHistory = await _context.WeeklySummaries
+            // Завантажуємо останні 10 транзакцій по гаманцю (Read-Only)
+            var recentTransactions = await _context.WalletTransactions
                 .AsNoTracking()
-                .Where(w => w.ChildId == targetChild.Id)
-                .OrderByDescending(w => w.WeekStartDate)
-                .Take(8)
-                .Select(w => new WeeklyHistoryItemViewModel
+                .Where(t => t.ChildId == targetChild.Id)
+                .OrderByDescending(t => t.Timestamp)
+                .ThenByDescending(t => t.Id)
+                .Take(10)
+                .Select(t => new WalletTransactionItemViewModel
                 {
-                    WeekStartDate = w.WeekStartDate,
-                    WeekEndDate = w.WeekEndDate,
-                    GradesCount = w.GradesCount,
-                    EarnedMultiplier = w.EarnedMultiplier,
-                    SnapshotDailyBaseAllowance = w.SnapshotDailyBaseAllowance
+                    Amount = t.Amount,
+                    BalanceAfter = t.BalanceAfter,
+                    Description = t.Description,
+                    CreatedAtUtc = t.Timestamp
                 })
                 .ToListAsync();
+
+            // Архів розрахункових тижнів завантажуємо ТІЛЬКИ для батьків (Parent)
+            var weeklyHistory = isParent
+                ? await _context.WeeklySummaries
+                    .AsNoTracking()
+                    .Where(w => w.ChildId == targetChild.Id)
+                    .OrderByDescending(w => w.WeekStartDate)
+                    .Take(8)
+                    .Select(w => new WeeklyHistoryItemViewModel
+                    {
+                        WeekStartDate = w.WeekStartDate,
+                        WeekEndDate = w.WeekEndDate,
+                        GradesCount = w.GradesCount,
+                        EarnedMultiplier = w.EarnedMultiplier,
+                        SnapshotDailyBaseAllowance = w.SnapshotDailyBaseAllowance
+                    })
+                    .ToListAsync()
+                : new List<WeeklyHistoryItemViewModel>();
 
             // Мапінг доменної моделі на ViewModel
             var viewModel = new DashboardViewModel
@@ -129,6 +147,7 @@ namespace KidEarn.Web.Controllers
                 DailyBaseAllowance = targetChild.DailyBaseAllowance,
                 CurrentMultiplier = targetChild.CurrentWeeklyMultiplier,
                 NextWeekProjectedMultiplier = targetChild.NextWeekProjectedMultiplier,
+                RecentTransactions = recentTransactions,
                 WeeklyHistory = weeklyHistory,
                 RecentGrades = targetChild.Grades
                     .OrderByDescending(g => g.DateReceived)

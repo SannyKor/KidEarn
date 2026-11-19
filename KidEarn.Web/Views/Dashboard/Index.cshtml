@@ -186,4 +186,112 @@
             </div>
         </div>
     </div>
+    <!-- Фінансовий аудит та історія тижнів -->
+    <div class="row g-4 mt-2">
+        <!-- Журнал руху коштів (WalletTransactions) — відображається для дитини і батьків -->
+        <div class="@(Model.IsParent ? "col-lg-7" : "col-12")">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="card-title mb-0 fw-bold">Історія операцій гаманця (Nut)</h5>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Операція</th>
+                                    <th class="text-end">Сума</th>
+                                    <th class="text-end">Баланс</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (!Model.RecentTransactions.Any())
+                                {
+                                    <tr>
+                                        <td colspan="3" class="text-center py-4 text-muted">
+                                            Руху коштів по гаманцю ще не зафіксовано.
+                                        </td>
+                                    </tr>
+                                }
+                                else
+                                {
+                                    @foreach (var tx in Model.RecentTransactions)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div class="small fw-semibold">@tx.Description</div>
+                                                <div class="text-muted" style="font-size: 0.75rem;">
+                                                    @tx.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                                                </div>
+                                            </td>
+                                            <td class="text-end fw-bold @(tx.IsPositive ? "text-success" : "text-danger") text-nowrap">
+                                                @tx.FormattedAmount
+                                            </td>
+                                            <td class="text-end text-muted small text-nowrap">
+                                                @tx.BalanceAfter.ToString("F2") Nut
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Архів розрахункових тижнів (WeeklySummaries) — виключно для батьків -->
+        @if (Model.IsParent)
+        {
+            <div class="col-lg-5">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="card-title mb-0 fw-bold">Архів розрахункових тижнів</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Період</th>
+                                        <th class="text-center">Оцінок</th>
+                                        <th class="text-center">Множник</th>
+                                        <th class="text-end">Ставка/день</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (!Model.WeeklyHistory.Any())
+                                    {
+                                        <tr>
+                                            <td colspan="4" class="text-center py-4 text-muted">
+                                                Закритих тижнів ще немає. Перший знімок сформується в понеділок.
+                                            </td>
+                                        </tr>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var week in Model.WeeklyHistory)
+                                        {
+                                            <tr>
+                                                <td class="small fw-semibold">@week.PeriodLabel</td>
+                                                <td class="text-center">
+                                                    <span class="badge bg-secondary">@week.GradesCount</span>
+                                                </td>
+                                                <td class="text-center fw-bold text-primary">
+                                                    x@week.EarnedMultiplier.ToString("F2")
+                                                </td>
+                                                <td class="text-end fw-semibold text-success">
+                                                    @week.CalculatedDailyIncome.ToString("F2") Nut
+                                                </td>
+                                            </tr>
+                                        }
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
 </div>

@@ -1,4 +1,5 @@
 ﻿using KidEarn.Domain.Entities;
+using KidEarn.Domain.Enums;
 using KidEarn.Domain.Helpers;
 using KidEarn.Domain.Interfaces;
 using KidEarn.Infrastructure.Data.Identity;
@@ -18,7 +19,7 @@ public static class DbInitializer
         RoleManager<IdentityRole> roleManager,
         UserManager<ApplicationUser> userManager)
     {
-        // Створення системних ролей у Identity
+        // 1. Створення системних ролей у ASP.NET Core Identity
         string[] roles = ["Parent", "Child"];
         foreach (var role in roles)
         {
@@ -28,7 +29,7 @@ public static class DbInitializer
             }
         }
 
-        // Сидування шкільних предметів (Subjects)
+        // 2. Сидування шкільних предметів (Subjects)
         if (!await context.Subjects.AnyAsync())
         {
             var subjects = new List<Subject>
@@ -46,7 +47,7 @@ public static class DbInitializer
             await context.SaveChangesAsync();
         }
 
-        // Сидування тестової сім'ї та користувача-батька
+        // 3. Сидування тестової сім'ї, батька, дитини, її акаунту та фінансової історії
         if (!await context.Families.AnyAsync())
         {
             var family = new Family
@@ -57,7 +58,7 @@ public static class DbInitializer
             context.Families.Add(family);
             await context.SaveChangesAsync();
 
-            // Створюємо демо-акаунт батька за номером телефону
+            // 3.1. Створюємо демо-акаунт батька (+380970000001 / Parent123!)
             var parentPhone = "+380970000001";
             var parentUser = await userManager.FindByNameAsync(parentPhone);
             if (parentUser == null)
@@ -72,27 +73,54 @@ public static class DbInitializer
                     PhoneNumberConfirmed = true
                 };
 
-                var result = await userManager.CreateAsync(parentUser, "Parent123!");
-                if (result.Succeeded)
+                var parentResult = await userManager.CreateAsync(parentUser, "Parent123!");
+                if (parentResult.Succeeded)
                 {
                     await userManager.AddToRoleAsync(parentUser, "Parent");
                 }
             }
 
-            // Створюємо профіль дитини, прив'язаний до сім'ї
+            // 3.2. Створюємо демо-акаунт дитини (+380970000002 / Child123!)
+            var childPhone = "+380970000002";
+            var childUser = await userManager.FindByNameAsync(childPhone);
+            if (childUser == null)
+            {
+                childUser = new ApplicationUser
+                {
+                    UserName = childPhone,
+                    PhoneNumber = childPhone,
+                    FirstName = "Анна",
+                    LastName = "Коваленко",
+                    FamilyId = family.Id,
+                    PhoneNumberConfirmed = true
+                };
+
+                var childResult = await userManager.CreateAsync(childUser, "Child123!");
+                if (childResult.Succeeded)
+                {
+                    await userManager.AddToRoleAsync(childUser, "Child");
+                }
+            }
+
+            // 3.3. Створюємо профіль дитини з коректними межами розрахункового періоду
             var math = await context.Subjects.FirstAsync(s => s.Name == "Математика");
             var english = await context.Subjects.FirstAsync(s => s.Name == "Англійська мова");
+
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var currentMonday = WeekHelper.GetMondayOfWeek(today);
+            var previousMonday = currentMonday.AddDays(-7);
+            var previousSunday = WeekHelper.GetSundayOfWeek(previousMonday);
 
             var child = new Child
             {
                 FirstName = "Анна",
                 LastName = "Коваленко",
                 FamilyId = family.Id,
+                IdentityUserId = childUser.Id, // Прив'язка до облікового запису дитини для RBAC
                 DailyBaseAllowance = 20.00m,
-                CurrentPeriodStartDate = WeekHelper.GetMondayOfWeek(today),
-                CurrentWeeklyMultiplier = 1.00m,
-                LastDailyAccrualDate = today, // Щоб при першому запуску не нарахувало за минулі дні без історії
+                CurrentPeriodStartDate = currentMonday,
+                CurrentWeeklyMultiplier = 1.10m, // Коефіцієнт, зароблений за минулий тиждень
+                LastDailyAccrualDate = today,    // Щоб при першому запуску не нарахувало зайвого
                 NutBalance = 50.00m,
                 DepositAccount = new DepositAccount
                 {
@@ -101,11 +129,46 @@ public static class DbInitializer
                 }
             };
 
-            
-            child.Grades.Add(new Grade { Value = 11, DateReceived = today.AddDays(-2), Subject = math, Comment = "Контрольна робота" });
-            child.Grades.Add(new Grade { Value = 12, DateReceived = today.AddDays(-1), Subject = english, Comment = "Діалог" });
+            // Оцінки гарантовано ставимо в межах ПОТОЧНОГО тижня (currentMonday .. today)
+            child.Grades.Add(new Grade
+            {
+                Value = 11,
+                DateReceived = currentMonday,
+                Subject = math,
+                Comment = "Контрольна робота"
+            });
+            child.Grades.Add(new Grade
+            {
+                Value = 12,
+                DateReceived = today,
+                Subject = english,
+                Comment = "Діалог",
+                ChildComment = "Було легко, добре підготувалася!"
+            });
 
+            // Прогноз на наступний тиждень формується строго за оцінками поточного тижня
             child.NextWeekProjectedMultiplier = calculationService.CalculateWeeklyMultiplier(child.Grades);
+
+            // 3.4. Додаємо стартовий запис у журнал транзакцій (Append-Only Ledger) для консистентності балансу
+            child.WalletTransactions.Add(new WalletTransaction
+            {
+                Amount = 50.00m,
+                BalanceAfter = 50.00m,
+                Type = TransactionType.DailyAllowance,
+                Description = "Стартовий баланс при створенні профілю",
+                Timestamp = DateTime.UtcNow
+            });
+
+            // 3.5. Додаємо один закритий минулий тиждень для наочності в архіві статистики
+            child.WeeklySummaries.Add(new WeeklySummary
+            {
+                WeekStartDate = previousMonday,
+                WeekEndDate = previousSunday,
+                GradesCount = 4,
+                EarnedMultiplier = 1.00m,
+                SnapshotDailyBaseAllowance = 20.00m,
+                ClosedAtUtc = DateTime.UtcNow.AddDays(-3)
+            });
 
             context.Children.Add(child);
             await context.SaveChangesAsync();
