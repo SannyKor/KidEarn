@@ -9,8 +9,13 @@ namespace KidEarn.Domain.Entities
     {
         public int Id { get; set; }
 
+        // Зв'язок з дитиною
+        public int ChildId { get; set; }
+        public Child Child { get; set; } = null!;
+
         // Запитана кількість Nut
         public decimal Amount { get; set; }
+        public PayoutRequestType Type { get; set; } = PayoutRequestType.OneTimeGoal;
 
         public PayoutRequestStatus Status { get; set; } = PayoutRequestStatus.Pending;
 
@@ -21,9 +26,5 @@ namespace KidEarn.Domain.Entities
 
         public DateTime RequestedAt { get; set; } = DateTime.UtcNow;
         public DateTime? ProcessedAt { get; set; }
-
-        // Зв'язок з дитиною
-        public int ChildId { get; set; }
-        public Child Child { get; set; } = null!;
     }
 }

@@ -13,6 +13,6 @@ namespace KidEarn.Domain.Entities
         // Ваговий коефіцієнт предмета для розрахунку (наприклад: 1.0 - стандарт, 1.5 - профільний/важкий предмет)
         public decimal Weight { get; set; } = 1.00m;
 
-        public ICollection<Grade> Grades { get; set; } = new List<Grade>();
+        //public ICollection<Grade> Grades { get; set; } = new List<Grade>();
     }
 }

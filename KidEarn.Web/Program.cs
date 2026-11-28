@@ -46,6 +46,7 @@ namespace KidEarn.Web
             // Реєстрація бізнес-сервісів у DI
             builder.Services.AddScoped<IAllowanceCalculationService, AllowanceCalculationService>();
             builder.Services.AddScoped<IWeeklyPeriodService, WeeklyPeriodService>();
+            builder.Services.AddScoped<IPayoutService, PayoutService>();
 
             // Add services to the container.
             builder.Services.AddControllersWithViews();

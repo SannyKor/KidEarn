@@ -13,11 +13,11 @@ namespace KidEarn.Infrastructure.Services
 
         public decimal GetGradeWeight(int gradeValue) => gradeValue switch
         {
-            12 => 1.50m,
-            11 => 1.40m,
-            10 => 1.25m,
-            9 => 1.15m,
-            8 => 1.05m,
+            12 => 3.00m,
+            11 => 2.50m,
+            10 => 2.00m,
+            9 => 1.50m,
+            8 => 1.25m,
             7 => 1.00m, // Базовий рівень
             6 => 0.85m,
             5 => 0.70m,

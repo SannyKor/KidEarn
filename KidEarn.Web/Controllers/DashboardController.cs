@@ -65,7 +65,7 @@ namespace KidEarn.Web.Controllers
                     })
                     .ToListAsync();
 
-                if (!familyChildrenSwitcher.Any())
+                if (familyChildrenSwitcher.Count == 0)
                 {
                     TempData["ErrorMessage"] = "У вашій сім'ї ще немає доданих дітей. Створіть перший профіль дитини.";
                     return RedirectToAction("CreateChild", "Family");

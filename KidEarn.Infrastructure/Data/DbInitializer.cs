@@ -34,10 +34,10 @@ public static class DbInitializer
         {
             var subjects = new List<Subject>
             {
-                new() { Name = "Математика", Weight = 1.30m },
+                new() { Name = "Математика", Weight = 1.50m },
                 new() { Name = "Українська мова", Weight = 1.20m },
-                new() { Name = "Англійська мова", Weight = 1.30m },
-                new() { Name = "Інформатика", Weight = 1.20m },
+                new() { Name = "Англійська мова", Weight = 1.50m },
+                new() { Name = "Інформатика", Weight = 1.50m },
                 new() { Name = "Історія України", Weight = 1.10m },
                 new() { Name = "Природознавство", Weight = 1.00m },
                 new() { Name = "Фізична культура", Weight = 1.00m }

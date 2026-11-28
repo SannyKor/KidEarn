@@ -30,7 +30,7 @@ namespace KidEarn.Infrastructure.Data.Configurations
                 .OnDelete(DeleteBehavior.Cascade);
 
             builder.HasOne(g => g.Subject)
-                .WithMany(s => s.Grades)
+                .WithMany()
                 .HasForeignKey(g => g.SubjectId)
                 .OnDelete(DeleteBehavior.Restrict);
         }

@@ -39,6 +39,9 @@ namespace KidEarn.Infrastructure.Data.Configurations
                 .HasPrecision(18, 2)
                 .HasDefaultValue(0.00m);
 
+            builder.Property(c => c.CustomDailyPayoutLimit)
+                .HasPrecision(18, 2);
+
             // Зв'язок 1:1 з депозитним рахунком
             builder.HasOne(c => c.DepositAccount)
                 .WithOne(d => d.Child)

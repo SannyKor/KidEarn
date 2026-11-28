@@ -17,7 +17,7 @@
                        asp-controller="Dashboard"
                        asp-action="Index"
                        asp-route-id="@childTab.Id">
-                        👤 @childTab.FirstName
+                        🤠 @childTab.FirstName
                     </a>
                 </li>
             }
@@ -36,7 +36,7 @@
         </div>
 
         <div class="d-flex flex-wrap gap-3">
-            <!-- 1. Поточний денний дохід (зафіксований за минулий тиждень) -->
+            <!-- Поточний денний дохід (зафіксований за минулий тиждень) -->
             <div class="card border-secondary shadow-sm" style="min-width: 210px;">
                 <div class="card-body py-2 px-3">
                     <div class="text-uppercase text-muted fw-semibold" style="font-size: 0.7rem; letter-spacing: 0.5px;">
@@ -46,12 +46,12 @@
                         @Model.FormattedCurrentDailyAllowance
                     </div>
                     <div class="text-muted small" style="font-size: 0.75rem;">
-                        Множник минулого тижня: <strong>@Model.FormattedCurrentMultiplier</strong>
+                        Коефіцієнт минулого тижня: <strong>@Model.FormattedCurrentMultiplier</strong>
                     </div>
                 </div>
             </div>
 
-            <!-- 2. Прогноз на наступний тиждень (динамічно змінюється від нових оцінок) -->
+            <!-- Прогноз на наступний тиждень (динамічно змінюється від нових оцінок) -->
             @{
                 var forecastCardClass = Model.AllowanceDifference > 0
                     ? "bg-success text-white"
@@ -76,7 +76,7 @@
                         }
                     </div>
                     <div class="opacity-75 small" style="font-size: 0.75rem;">
-                        Прогнозний множник: <strong>@Model.FormattedNextWeekMultiplier</strong>
+                        Коефіцієнт успішності: <strong>@Model.FormattedNextWeekMultiplier</strong>
                     </div>
                 </div>
             </div>
@@ -101,7 +101,7 @@
                     <h6 class="card-subtitle mb-2 text-muted text-uppercase">Базова ставка</h6>
                     <h2 class="card-title text-primary fw-bold">@Model.DailyBaseAllowance.ToString("F2") <small class="fs-6">Nut/день</small></h2>
                     <p class="card-text small text-muted">
-                        Множник успішності: <strong>@Model.NextWeekProjectedMultiplier</strong>
+                        Коефіцієнт успішності: <strong>@Model.NextWeekProjectedMultiplier</strong>
                     </p>
                 </div>
             </div>
@@ -139,8 +139,15 @@
                             <th>Предмет</th>
                             <th class="text-center">Бал</th>
                             <th>Дата</th>
-                            <th>Коментар батьків</th>
-                            <th>Коментар дитини</th>
+                            <th>Коментар</th>
+                            @if (Model.IsParent)
+                            {
+                                <th>Коментар дитини</th>            
+                            } 
+                            else
+                            {
+                                <th>Мій коментар</th>
+                            }
                         </tr>
                     </thead>
                     <tbody>
@@ -278,7 +285,7 @@
                                                     <span class="badge bg-secondary">@week.GradesCount</span>
                                                 </td>
                                                 <td class="text-center fw-bold text-primary">
-                                                    x@week.EarnedMultiplier.ToString("F2")
+                                                    @week.EarnedMultiplier.ToString("F2")
                                                 </td>
                                                 <td class="text-end fw-semibold text-success">
                                                     @week.CalculatedDailyIncome.ToString("F2") Nut

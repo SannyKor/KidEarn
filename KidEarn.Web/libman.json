@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "defaultProvider": "unpkg",
+  "libraries": [
+    {
+      "library": "@types/jquery@3.5.31",
+      "destination": "wwwroot/lib/types/jquery/"
+    },
+    {
+      "library": "@types/jquery.validation@1.16.10",
+      "destination": "wwwroot/lib/types/jquery-validation/"
+    }
+  ]
+}

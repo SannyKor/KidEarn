@@ -6,6 +6,46 @@ namespace KidEarn.Domain.Helpers
 {
     public static class WeekHelper
     {
+        private static readonly TimeZoneInfo KyivTimeZone =
+            TimeZoneInfo.FindSystemTimeZoneById("FLE Standard Time");
+
+        /// <summary>
+        /// Повертає поточну дату за київським часом (FLE Standard Time).
+        /// </summary>
+        public static DateOnly GetCurrentKyivDate() => GetKyivDate(DateTime.UtcNow);
+
+        /// <summary>
+        /// Конвертує UTC-час у дату за київським часом (FLE Standard Time).
+        /// </summary>
+        public static DateOnly GetKyivDate(DateTime utcDateTime)
+        {
+            var normalizedUtc = utcDateTime.Kind == DateTimeKind.Utc
+                ? utcDateTime
+                : DateTime.SpecifyKind(utcDateTime, DateTimeKind.Utc);
+
+            var kyivTime = TimeZoneInfo.ConvertTimeFromUtc(normalizedUtc, KyivTimeZone);
+            return DateOnly.FromDateTime(kyivTime);
+        }
+
+        /// <summary>
+        /// Повертає напіввідкритий UTC-інтервал [StartUtc, EndUtc) для вказаної київської доби.
+        /// </summary>
+        public static (DateTime StartUtc, DateTime EndUtc) GetKyivDayBoundsUtc(DateOnly kyivDate)
+        {
+            var startLocal = kyivDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+            var endLocal = kyivDate.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+
+            return (
+                TimeZoneInfo.ConvertTimeToUtc(startLocal, KyivTimeZone),
+                TimeZoneInfo.ConvertTimeToUtc(endLocal, KyivTimeZone));
+        }
+
+        /// <summary>
+        /// Повертає напіввідкритий UTC-інтервал [StartUtc, EndUtc) для поточної київської доби.
+        /// </summary>
+        public static (DateTime StartUtc, DateTime EndUtc) GetCurrentKyivDayBoundsUtc()
+            => GetKyivDayBoundsUtc(GetCurrentKyivDate());
+
         /// <summary>
         /// Повертає дату понеділка для тижня, до якого належить вказана дата.
         /// </summary>
