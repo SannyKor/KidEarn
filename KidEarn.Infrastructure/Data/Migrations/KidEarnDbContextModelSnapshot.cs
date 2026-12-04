@@ -39,6 +39,10 @@ namespace KidEarn.Infrastructure.Data.Migrations
                         .HasColumnType("decimal(5,2)")
                         .HasDefaultValue(1.00m);
 
+                    b.Property<decimal?>("CustomDailyPayoutLimit")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<decimal>("DailyBaseAllowance")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)
@@ -248,6 +252,9 @@ namespace KidEarn.Infrastructure.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Type")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -615,7 +622,7 @@ namespace KidEarn.Infrastructure.Data.Migrations
                         .IsRequired();
 
                     b.HasOne("KidEarn.Domain.Entities.Subject", "Subject")
-                        .WithMany("Grades")
+                        .WithMany()
                         .HasForeignKey("SubjectId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -737,11 +744,6 @@ namespace KidEarn.Infrastructure.Data.Migrations
             modelBuilder.Entity("KidEarn.Domain.Entities.Family", b =>
                 {
                     b.Navigation("Children");
-                });
-
-            modelBuilder.Entity("KidEarn.Domain.Entities.Subject", b =>
-                {
-                    b.Navigation("Grades");
                 });
 #pragma warning restore 612, 618
         }
