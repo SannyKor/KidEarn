@@ -90,7 +90,18 @@
                 <div class="card-body">
                     <h6 class="card-subtitle mb-2 text-muted text-uppercase">Основний гаманець</h6>
                     <h2 class="card-title text-success fw-bold">@Model.NutBalance.ToString("F2") <small class="fs-6">Nut</small></h2>
-                    <p class="card-text small text-muted">Доступно для витрат або переказу на депозит</p>
+                    <div class="small">
+                        <span class="text-dark fw-semibold">Вільно: @Model.AvailableBalance.ToString("F2") Nut</span>
+                        @if (Model.ReservedInPending > 0)
+                        {
+                            <span class="text-warning-emphasis ms-2">(у резерві: @Model.ReservedInPending.ToString("F2") Nut)</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted ms-2">(у резерві: 0.00 Nut)</span>
+                        }
+                    </div>
+                    <p class="card-text small text-muted mt-1 mb-0">Доступно для витрат або переказу на депозит</p>
                 </div>
             </div>
         </div>
@@ -119,6 +130,233 @@
             </div>
         </div>
     </div>
+
+    <!-- Керування виплатами та заявки (Payouts) -->
+    @if (!Model.IsParent)
+    {
+        <div class="row g-4 mb-4">
+            <!-- Щоденні кишенькові та денний ліміт -->
+            <div class="col-lg-6">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0 fw-bold">Щоденні кишенькові</h5>
+                        <span class="badge bg-info text-dark">
+                            Ліміт: @Model.EffectiveDailyPayoutLimit.ToString("F2") Nut
+                        </span>
+                    </div>
+                    <div class="card-body d-flex flex-column gap-3">
+                        <p class="small text-muted mb-0">
+                            Сьогоднішній денний дохід: <strong>@Model.CurrentDailyAllowance.ToString("F2") Nut</strong>.
+                            @if (Model.CustomDailyPayoutLimit.HasValue)
+                            {
+                                <span>Встановлений тобою ліміт: <strong>@Model.CustomDailyPayoutLimit.Value.ToString("F2") Nut</strong>.</span>
+                            }
+                            else
+                            {
+                                <span>Використовується стандартний ліміт (увесь денний дохід).</span>
+                            }
+                        </p>
+
+                        <form asp-controller="Payouts" asp-action="RequestDailyPocket" method="post" asp-antiforgery="true">
+                            <button type="submit"
+                                    class="btn btn-success w-100 fw-semibold"
+                                    disabled="@(!Model.CanClaimDailyPocket)">
+                                Отримати щоденні кишенькові (@Model.EffectiveDailyPayoutLimit.ToString("F2") Nut)
+                            </button>
+                        </form>
+
+                        @if (!Model.CanClaimDailyPocket && !string.IsNullOrWhiteSpace(Model.DailyPocketDisabledReason))
+                        {
+                            <div class="alert alert-secondary py-2 px-3 small mb-0">
+                                @Model.DailyPocketDisabledReason
+                            </div>
+                        }
+
+                        <hr class="my-1" />
+
+                        <form asp-controller="Payouts" asp-action="UpdateDailyLimit" method="post" asp-antiforgery="true" class="row g-2 align-items-end">
+                            <div class="col-sm-7">
+                                <label for="dailyLimitInput" class="form-label small fw-semibold mb-1">
+                                    Налаштувати денний ліміт (Nut)
+                                </label>
+                                <input id="dailyLimitInput"
+                                       name="newLimit"
+                                       type="number"
+                                       step="0.01"
+                                       min="0"
+                                       max="@Model.CurrentDailyAllowance.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                                       value="@(Model.CustomDailyPayoutLimit?.ToString("F2", System.Globalization.CultureInfo.InvariantCulture))"
+                                       placeholder="До @Model.CurrentDailyAllowance.ToString("F2") Nut"
+                                       class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-sm-5 d-grid">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">
+                                    Зберегти ліміт
+                                </button>
+                            </div>
+                        </form>
+
+                        @if (Model.CustomDailyPayoutLimit.HasValue)
+                        {
+                            <form asp-controller="Payouts" asp-action="UpdateDailyLimit" method="post" asp-antiforgery="true">
+                                <input type="hidden" name="newLimit" value="" />
+                                <button type="submit" class="btn btn-sm btn-link text-decoration-none p-0">
+                                    Скинути ліміт до стандартного (@Model.CurrentDailyAllowance.ToString("F2") Nut)
+                                </button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Заявка на разову мету -->
+            <div class="col-lg-6">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                        <h5 class="card-title mb-0 fw-bold">Запит на виплату (разова мета)</h5>
+                        <span class="badge bg-light text-dark border">
+                            Вільно: @Model.AvailableBalance.ToString("F2") Nut
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <form asp-controller="Payouts" asp-action="CreateOneTimeGoal" method="post" asp-antiforgery="true" class="d-flex flex-column gap-3">
+                            <div>
+                                <label for="goalAmountInput" class="form-label small fw-semibold mb-1">Сума (Nut)</label>
+                                <input id="goalAmountInput"
+                                       name="amount"
+                                       type="number"
+                                       step="0.01"
+                                       min="0.01"
+                                       required
+                                       class="form-control"
+                                       placeholder="Наприклад: 50.00" />
+                            </div>
+                            <div>
+                                <label for="goalPurposeInput" class="form-label small fw-semibold mb-1">На що потрібні кошти</label>
+                                <input id="goalPurposeInput"
+                                       name="purpose"
+                                       type="text"
+                                       maxlength="200"
+                                       required
+                                       class="form-control"
+                                       placeholder="Наприклад: Квиток у кіно або нова гра" />
+                            </div>
+                            <button type="submit"
+                                    class="btn btn-primary fw-semibold"
+                                    disabled="@(Model.AvailableBalance <= 0)">
+                                Надіслати заявку батькам
+                            </button>
+                            @if (Model.AvailableBalance <= 0)
+                            {
+                                <div class="text-muted small">
+                                    Недостатньо вільних коштів для створення нової заявки.
+                                </div>
+                            }
+                        </form>
+
+                        @if (Model.PendingPayoutRequests.Any())
+                        {
+                            <hr class="my-3" />
+                            <div class="small fw-semibold mb-2">Мої активні заявки в очікуванні (@Model.ReservedInPending.ToString("F2") Nut у резерві):</div>
+                            <ul class="list-group list-group-flush small">
+                                @foreach (var req in Model.PendingPayoutRequests)
+                                {
+                                    <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <span class="fw-semibold">@req.Purpose</span>
+                                            <span class="text-muted ms-1">(@req.RequestedAtKyiv.ToString("dd.MM HH:mm"))</span>
+                                        </div>
+                                        <span class="badge bg-warning text-dark">@req.Amount.ToString("F2") Nut</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h5 class="card-title mb-0 fw-bold">Заявки на виплату (очікують рішення)</h5>
+                <div class="small text-muted">
+                    Денний ліміт дитини:
+                    <strong>
+                        @(Model.CustomDailyPayoutLimit.HasValue
+                            ? $"{Model.CustomDailyPayoutLimit.Value.ToString("F2")} Nut (налаштовано дитиною)"
+                            : $"{Model.EffectiveDailyPayoutLimit.ToString("F2")} Nut (стандартний)")
+                    </strong>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Тип</th>
+                                <th>Мета</th>
+                                <th>Дата (Київ)</th>
+                                <th class="text-end">Сума</th>
+                                <th class="text-end">Дії</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (!Model.PendingPayoutRequests.Any())
+                            {
+                                <tr>
+                                    <td colspan="5" class="text-center py-4 text-muted">
+                                        Активних заявок на виплату немає.
+                                    </td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var req in Model.PendingPayoutRequests)
+                                {
+                                    <tr>
+                                        <td>
+                                            <span class="badge @(req.Type == KidEarn.Domain.Enums.PayoutRequestType.DailyPocket ? "bg-info text-dark" : "bg-primary")">
+                                                @req.TypeLabel
+                                            </span>
+                                        </td>
+                                        <td class="fw-semibold">@req.Purpose</td>
+                                        <td class="small text-muted">@req.RequestedAtKyiv.ToString("dd.MM.yyyy HH:mm")</td>
+                                        <td class="text-end fw-bold text-nowrap">@req.Amount.ToString("F2") Nut</td>
+                                        <td class="text-end">
+                                            <div class="d-flex justify-content-end align-items-center gap-2 flex-wrap">
+                                                <form asp-controller="Payouts" asp-action="Approve" method="post" asp-antiforgery="true" class="d-inline">
+                                                    <input type="hidden" name="requestId" value="@req.Id" />
+                                                    <input type="hidden" name="childId" value="@Model.ChildId" />
+                                                    <button type="submit" class="btn btn-sm btn-success">
+                                                        Схвалити
+                                                    </button>
+                                                </form>
+                                                <form asp-controller="Payouts" asp-action="Reject" method="post" asp-antiforgery="true" class="d-inline-flex gap-1 align-items-center">
+                                                    <input type="hidden" name="requestId" value="@req.Id" />
+                                                    <input type="hidden" name="childId" value="@Model.ChildId" />
+                                                    <input type="text"
+                                                           name="reason"
+                                                           maxlength="250"
+                                                           placeholder="Причина (необов'язково)"
+                                                           class="form-control form-control-sm"
+                                                           style="max-width: 170px;" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                        Відхилити
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    }
 
     <!-- Таблиця оцінок -->
     <div class="card shadow-sm border-0">
@@ -228,7 +466,7 @@
                                             <td>
                                                 <div class="small fw-semibold">@tx.Description</div>
                                                 <div class="text-muted" style="font-size: 0.75rem;">
-                                                    @tx.CreatedAtUtc.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+                                                    @tx.CreatedAtKyiv.ToString("dd.MM.yyyy HH:mm")
                                                 </div>
                                             </td>
                                             <td class="text-end fw-bold @(tx.IsPositive ? "text-success" : "text-danger") text-nowrap">

@@ -25,7 +25,7 @@ namespace KidEarn.Infrastructure.Services
 
         public async Task SynchronizePeriodsAndAccrualsAsync(Child child, CancellationToken cancellationToken = default)
         {
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var today = WeekHelper.GetCurrentKyivDate();
             var actualMonday = WeekHelper.GetMondayOfWeek(today);
             var newlyClosedSummaries = new List<WeeklySummary>();
 

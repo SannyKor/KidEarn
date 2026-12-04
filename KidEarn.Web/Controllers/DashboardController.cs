@@ -1,4 +1,6 @@
 ﻿using KidEarn.Domain.Entities;
+using KidEarn.Domain.Enums;
+using KidEarn.Domain.Helpers;
 using KidEarn.Domain.Interfaces;
 using KidEarn.Infrastructure.Data;
 using KidEarn.Infrastructure.Data.Identity;
@@ -38,11 +40,10 @@ namespace KidEarn.Web.Controllers
             var familyChildrenSwitcher = new List<ChildSwitcherItem>();
             bool isParent = User.IsInRole("Parent");
 
-            // Базовий IQueryable запит із Eager Loading та AsNoTracking
+            // Завантажуємо профіль дитини з відстеженням (без AsNoTracking),
+            // оскільки SynchronizePeriodsAndAccrualsAsync оновлює стан періодів і нарахувань
             var baseQuery = _context.Children
-                .Include(c => c.DepositAccount)
-                .Include(c => c.Grades)
-                    .ThenInclude(g => g.Subject);
+                .Include(c => c.DepositAccount);
 
             if (isParent)
             {
@@ -134,6 +135,55 @@ namespace KidEarn.Web.Controllers
                     .ToListAsync()
                 : new List<WeeklyHistoryItemViewModel>();
 
+            // Завантажуємо оцінки окремим Read-Only запитом із проекцією (без N+1)
+            var recentGrades = await _context.Grades
+                .AsNoTracking()
+                .Where(g => g.ChildId == targetChild.Id)
+                .OrderByDescending(g => g.DateReceived)
+                .ThenByDescending(g => g.Id)
+                .Select(g => new GradeItemViewModel
+                {
+                    Id = g.Id,
+                    SubjectName = g.Subject.Name,
+                    Value = g.Value,
+                    DateReceived = g.DateReceived,
+                    ParentComment = g.Comment,
+                    ChildComment = g.ChildComment
+                })
+                .ToListAsync();
+
+            // Завантажуємо активні (Pending) заявки на виплату (Read-Only)
+            var pendingPayoutRequests = await _context.PayoutRequests
+                .AsNoTracking()
+                .Where(p => p.ChildId == targetChild.Id && p.Status == PayoutRequestStatus.Pending)
+                .OrderByDescending(p => p.RequestedAt)
+                .ThenByDescending(p => p.Id)
+                .Select(p => new PendingPayoutRequestItemViewModel
+                {
+                    Id = p.Id,
+                    Type = p.Type,
+                    Amount = p.Amount,
+                    Purpose = p.Purpose,
+                    RequestedAtUtc = p.RequestedAt
+                })
+                .ToListAsync();
+
+            var kyivToday = WeekHelper.GetCurrentKyivDate();
+            var (kyivTodayStartUtc, kyivTomorrowStartUtc) = WeekHelper.GetKyivDayBoundsUtc(kyivToday);
+            bool isWeekend = WeekHelper.IsWeekend(kyivToday);
+
+            bool hasClaimedDailyPocketToday = await _context.PayoutRequests
+                .AsNoTracking()
+                .AnyAsync(p =>
+                    p.ChildId == targetChild.Id &&
+                    p.Type == PayoutRequestType.DailyPocket &&
+                    p.Status != PayoutRequestStatus.Rejected &&
+                    p.RequestedAt >= kyivTodayStartUtc &&
+                    p.RequestedAt < kyivTomorrowStartUtc);
+
+            decimal reservedInPending = pendingPayoutRequests.Sum(p => p.Amount);
+            decimal availableBalance = targetChild.GetAvailableBalance(reservedInPending);
+
             // Мапінг доменної моделі на ViewModel
             var viewModel = new DashboardViewModel
             {
@@ -142,26 +192,21 @@ namespace KidEarn.Web.Controllers
                 IsParent = isParent,
                 FamilyChildren = familyChildrenSwitcher,
                 NutBalance = targetChild.NutBalance,
+                ReservedInPending = reservedInPending,
+                AvailableBalance = availableBalance,
                 DepositBalance = targetChild.DepositAccount?.Balance ?? 0.00m,
                 DepositInterestRate = (targetChild.DepositAccount?.InterestRate ?? 0.00m) * 100,
                 DailyBaseAllowance = targetChild.DailyBaseAllowance,
                 CurrentMultiplier = targetChild.CurrentWeeklyMultiplier,
                 NextWeekProjectedMultiplier = targetChild.NextWeekProjectedMultiplier,
+                CustomDailyPayoutLimit = targetChild.CustomDailyPayoutLimit,
+                EffectiveDailyPayoutLimit = targetChild.GetEffectiveDailyPayoutLimit(),
+                IsWeekend = isWeekend,
+                HasClaimedDailyPocketToday = hasClaimedDailyPocketToday,
                 RecentTransactions = recentTransactions,
                 WeeklyHistory = weeklyHistory,
-                RecentGrades = targetChild.Grades
-                    .OrderByDescending(g => g.DateReceived)
-                    .ThenByDescending(g => g.Id)
-                    .Select(g => new GradeItemViewModel
-                    {
-                        Id = g.Id,
-                        SubjectName = g.Subject.Name,
-                        Value = g.Value,
-                        DateReceived = g.DateReceived,
-                        ParentComment = g.Comment,
-                        ChildComment = g.ChildComment
-                    })
-                    .ToList()
+                RecentGrades = recentGrades,
+                PendingPayoutRequests = pendingPayoutRequests
             };
 
             return View(viewModel);

@@ -15,17 +15,22 @@ namespace KidEarn.Domain.Helpers
         public static DateOnly GetCurrentKyivDate() => GetKyivDate(DateTime.UtcNow);
 
         /// <summary>
-        /// Конвертує UTC-час у дату за київським часом (FLE Standard Time).
+        /// Конвертує UTC-час у київський час (FLE Standard Time).
         /// </summary>
-        public static DateOnly GetKyivDate(DateTime utcDateTime)
+        public static DateTime ConvertUtcToKyivTime(DateTime utcDateTime)
         {
             var normalizedUtc = utcDateTime.Kind == DateTimeKind.Utc
                 ? utcDateTime
                 : DateTime.SpecifyKind(utcDateTime, DateTimeKind.Utc);
 
-            var kyivTime = TimeZoneInfo.ConvertTimeFromUtc(normalizedUtc, KyivTimeZone);
-            return DateOnly.FromDateTime(kyivTime);
+            return TimeZoneInfo.ConvertTimeFromUtc(normalizedUtc, KyivTimeZone);
         }
+
+        /// <summary>
+        /// Конвертує UTC-час у дату за київським часом (FLE Standard Time).
+        /// </summary>
+        public static DateOnly GetKyivDate(DateTime utcDateTime)
+            => DateOnly.FromDateTime(ConvertUtcToKyivTime(utcDateTime));
 
         /// <summary>
         /// Повертає напіввідкритий UTC-інтервал [StartUtc, EndUtc) для вказаної київської доби.
