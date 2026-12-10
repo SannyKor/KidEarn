@@ -83,7 +83,7 @@ namespace KidEarn.Infrastructure.Services
 
                 // Оновлюємо стан дитини на новий поточний тиждень
                 child.CurrentPeriodStartDate = actualMonday;
-                child.CurrentWeeklyMultiplier = lastClosedWeekMultiplier;
+                child.CurrentWeeklyMultiplier = Math.Max(1.00m, lastClosedWeekMultiplier);
 
                 // Перераховуємо прогноз на наступний тиждень виключно за оцінками НОВОГО тижня
                 var currentWeekGrades = gradesSincePeriodStart
@@ -91,8 +91,6 @@ namespace KidEarn.Infrastructure.Services
                     .ToList();
 
                 child.NextWeekProjectedMultiplier = _calculationService.CalculateWeeklyMultiplier(currentWeekGrades);
-
-               
             }
 
             if (child.LastDailyAccrualDate < today)
